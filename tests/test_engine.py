@@ -79,7 +79,7 @@ class APITests(unittest.TestCase):
     def test_page(self): self.assertEqual(self.client.get("/").status_code,200)
     def test_demo(self):
         self.assertEqual(self.client.get("/api/demo/healthy").json()["health_score"],100)
-        self.assertEqual(self.client.get("/api/demo/unknown").status_code,400)
+        self.assertEqual(self.client.get("/api/demo/unknown").status_code,404)
     def test_import(self):
         events=demo("healthy")
         response=self.client.post("/api/audit",json={"jsonl":"\n".join(json.dumps(e) for e in events),"hosts":["LAB-01"]})

@@ -5,3 +5,7 @@ __pycache__/
 .env
 local-events*.jsonl
 reports/
+.env.*
+!.env.example
+.vercel/
+report*.json

@@ -1,6 +1,6 @@
 """Small, deliberately strict Sigma subset and detection health evaluation."""
 from __future__ import annotations
-from collections import Counter
+from collections import Counter, defaultdict
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 import json
@@ -32,19 +32,34 @@ def normalize(event):
         raise ValueError("timestamp, host and source must be nonempty strings")
     if event["source"] not in SOURCES:
         raise ValueError(f"Unsupported source: {event['source']}")
+    if len(event["host"]) > 128 or len(event["timestamp"]) > 64 or len(event) > 40:
+        raise ValueError("Event exceeds field limits")
     parse_time(event["timestamp"])
-    if isinstance(event["event_id"], bool) or not str(event["event_id"]).isdigit():
+    if isinstance(event["event_id"], bool) or not re.fullmatch(r"[0-9]{1,10}", str(event["event_id"])):
         raise ValueError("event_id must be numeric")
-    return {**event, "event_id": int(event["event_id"])}
+    if int(event["event_id"]) > 2147483647:
+        raise ValueError("event_id out of range")
+    for key, value in event.items():
+        if not isinstance(key, str) or len(key)>100:
+            raise ValueError("Invalid field name")
+        if key not in {"expected", "case"} and type(value) not in (str, int, bool, float, type(None)):
+            raise ValueError("Event fields must be scalar")
+        if isinstance(value, str) and len(value)>4096:
+            raise ValueError("Event field exceeds character limit")
+    return {**event, "host":event["host"].strip(), "event_id": int(event["event_id"])}
 
-def load_jsonl(text):
+def load_jsonl(text, limit=20000):
     result = []
     for i,line in enumerate(text.splitlines(), 1):
         if not line.strip():
             continue
+        if len(result)>=limit:
+            raise ValueError(f"Maximum {limit} events")
+        if len(line)>32768:
+            raise ValueError(f"Line {i}: record too large")
         try:
-            result.append(normalize(json.loads(line)))
-        except (ValueError, TypeError) as exc:
+            result.append(normalize(json.loads(line, parse_constant=lambda _: (_ for _ in ()).throw(ValueError("Non-finite value")))))
+        except (ValueError, TypeError, RecursionError) as exc:
             raise ValueError(f"Line {i}: {exc}") from exc
     return result
 
@@ -154,7 +169,10 @@ def monitor(events, rules, tests, now=None, expected_hosts=None, errors=None):
     errors = errors or []
     events = [normalize(e) for e in events]
     # Reject future events rather than treating them as fresh.
-    valid = [e for e in events if parse_time(e["timestamp"]) <= now]
+    valid = [(e,parse_time(e["timestamp"])) for e in events]
+    valid = [(e,t) for e,t in valid if t<=now]
+    grouped = defaultdict(list)
+    for e,t in valid: grouped[(e["host"],e["source"])].append((e,t))
     hosts = sorted(set(expected_hosts or []) | {e["host"] for e in events})
     if not hosts:
         raise ValueError("Specify an expected host when no events are available")
@@ -163,13 +181,13 @@ def monitor(events, rules, tests, now=None, expected_hosts=None, errors=None):
     for host in hosts:
         by_source = {}
         for source,config in SOURCES.items():
-            selected = [e for e in valid if e["host"] == host and e["source"] == source]
-            latest = max((parse_time(e["timestamp"]) for e in selected), default=None)
+            selected = grouped[(host,source)]
+            latest = max((t for _,t in selected), default=None)
             age = (now-latest).total_seconds()/60 if latest else None
             state = "missing" if age is None else "stale" if age > config["max_age"] else "healthy"
-            recent = [e for e in selected if now-parse_time(e["timestamp"]) <= timedelta(minutes=config["max_age"])]
+            recent = [e for e,t in selected if now-t <= timedelta(minutes=config["max_age"])]
             fields = sorted({k for e in recent for k,v in e.items() if v is not None and v != ""})
-            row = {"host":host,"source":source,"status":state,"age_minutes":round(age,1) if age is not None else None,"events":len(selected),"fields":fields}
+            row = {"host":host,"source":source,"status":state,"age_minutes":round(age,1) if age is not None else None,"events":len(selected),"recent_events":len(recent),"threshold_minutes":config["max_age"],"last_seen":latest.isoformat() if latest else None,"fields":fields}
             telemetry.append(row)
             by_source[source] = (row,recent)
         for rule in rules:
@@ -178,14 +196,19 @@ def monitor(events, rules, tests, now=None, expected_hosts=None, errors=None):
             selection = rule["detection"]["selection"]
             ids = selection.get("event_id")
             relevant = [e for e in recent if ids is None or e["event_id"] in (ids if isinstance(ids,list) else [ids])]
-            missing_fields = sorted(set(fields_for(rule)) - {k for e in relevant for k,v in e.items() if v is not None and v != ""})
+            required=set(fields_for(rule))
+            # At least one individual event must supply all required fields.
+            complete = [e for e in relevant if all(e.get(k) is not None and e.get(k)!="" for k in required)]
+            missing_fields = sorted(required - {k for e in relevant for k,v in e.items() if v is not None and v != ""})
+            hit_count=sum(matches(rule,e) for e in complete)
             test = testmap.get(rule["id"],{}).get("status","untested")
             reasons = []
             if row["status"] != "healthy": reasons.append(f"Source {row['status']}")
             elif not relevant: reasons.append("No recent events of required type")
             elif missing_fields: reasons.append("Required fields not observed: "+", ".join(missing_fields))
+            elif not complete: reasons.append("Required fields never co-occur in an event")
             if test != "pass": reasons.append(f"Fixture tests: {test}")
-            readiness.append({"host":host,"id":rule["id"],"title":rule["title"],"source":source,"level":rule["level"],"status":"blocked" if reasons else "ready","reasons":reasons,"tags":rule["tags"]})
+            readiness.append({"host":host,"id":rule["id"],"title":rule["title"],"source":source,"level":rule["level"],"status":"blocked" if reasons else "ready","reasons":reasons,"tags":rule["tags"],"required_fields":sorted(required),"observed_events":len(relevant),"complete_events":len(complete),"signal_matches":hit_count,"test_status":test})
     ready = sum(r["status"]=="ready" for r in readiness)
     total = len(readiness)+len(errors)*len(hosts)
     coverage = {}
@@ -195,6 +218,13 @@ def monitor(events, rules, tests, now=None, expected_hosts=None, errors=None):
                 rec = coverage.setdefault(tag,{"ready":0,"total":0})
                 rec["total"]+=1
                 rec["ready"]+=r["status"]=="ready"
-    return {"as_of":now.isoformat(),"events":len(events),"future_events":len(events)-len(valid),"hosts":hosts,
+    gaps=[]
+    for r in readiness:
+        if r["status"]=="blocked":
+            gaps.append({"host":r["host"],"rule_id":r["id"],"title":r["title"],"severity":r["level"],"source":r["source"],"reason":"; ".join(r["reasons"]),
+                         "action":"Verify collector and log delivery" if any("Source " in x for x in r["reasons"]) else "Check event schema and logging configuration" if any("event" in x.lower() or "field" in x.lower() for x in r["reasons"]) else "Review and rerun rule fixtures"})
+    rank={"critical":0,"high":1,"medium":2,"low":3}
+    gaps.sort(key=lambda x:(rank[x["severity"]],x["host"],x["title"]))
+    return {"schema_version":"2.0","gaps":gaps,"as_of":now.isoformat(),"events":len(events),"future_events":len(events)-len(valid),"hosts":hosts,
             "health_score":round(100*ready/total,1) if total else None,"ready":ready,"total":total,
             "telemetry":telemetry,"readiness":readiness,"tests":tests,"invalid_rules":errors,"coverage":coverage}
