@@ -1,0 +1,18 @@
+title: Failed interactive sign-in
+id: 9c5ab68e-d443-5523-b8cf-f3a54d6d071e
+status: experimental
+description: Lab signal; requires analyst context and environment-specific tuning.
+author: BlindSpot
+logsource:
+  product: windows
+  service: security
+detection:
+  selection:
+    event_id: 4625
+    logon_type: 2
+  condition: selection
+falsepositives:
+- Legitimate administrative activity or expected application behavior
+level: medium
+tags:
+- attack.t1110

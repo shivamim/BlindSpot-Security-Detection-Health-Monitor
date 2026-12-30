@@ -1,0 +1,17 @@
+title: Audit policy changed
+id: 61ed4ad1-b95c-50d5-99ee-bed6ebb15596
+status: experimental
+description: Lab signal; requires analyst context and environment-specific tuning.
+author: BlindSpot
+logsource:
+  product: windows
+  service: security
+detection:
+  selection:
+    event_id: 4719
+  condition: selection
+falsepositives:
+- Legitimate administrative activity or expected application behavior
+level: medium
+tags:
+- attack.t1562.002

@@ -1,0 +1,17 @@
+title: Security audit log cleared
+id: 53c0b983-6203-5c70-b3a8-8396f78e2e74
+status: experimental
+description: Lab signal; requires analyst context and environment-specific tuning.
+author: BlindSpot
+logsource:
+  product: windows
+  service: security
+detection:
+  selection:
+    event_id: 1102
+  condition: selection
+falsepositives:
+- Legitimate administrative activity or expected application behavior
+level: high
+tags:
+- attack.t1070.001

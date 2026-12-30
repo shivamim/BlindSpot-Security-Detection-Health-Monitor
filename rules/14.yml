@@ -1,0 +1,17 @@
+title: PowerShell engine stopped
+id: 320429fd-d061-53e3-9f2c-0e6242b4e21d
+status: experimental
+description: Lab signal; requires analyst context and environment-specific tuning.
+author: BlindSpot
+logsource:
+  product: windows
+  service: powershell
+detection:
+  selection:
+    event_id: 403
+  condition: selection
+falsepositives:
+- Legitimate administrative activity or expected application behavior
+level: medium
+tags:
+- attack.t1562.002

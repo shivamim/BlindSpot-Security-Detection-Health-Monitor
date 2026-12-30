@@ -1,0 +1,18 @@
+title: Local administrators membership change
+id: 619dd109-692c-5ee3-b92c-605d702f77d8
+status: experimental
+description: Lab signal; requires analyst context and environment-specific tuning.
+author: BlindSpot
+logsource:
+  product: windows
+  service: security
+detection:
+  selection:
+    event_id: 4732
+    group_sid: S-1-5-32-544
+  condition: selection
+falsepositives:
+- Legitimate administrative activity or expected application behavior
+level: high
+tags:
+- attack.t1098

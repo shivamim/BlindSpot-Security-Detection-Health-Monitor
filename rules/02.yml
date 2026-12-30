@@ -1,0 +1,17 @@
+title: New local user
+id: 09e5c793-b4b1-572e-a503-cdd1d3c7346a
+status: experimental
+description: Lab signal; requires analyst context and environment-specific tuning.
+author: BlindSpot
+logsource:
+  product: windows
+  service: security
+detection:
+  selection:
+    event_id: 4720
+  condition: selection
+falsepositives:
+- Legitimate administrative activity or expected application behavior
+level: medium
+tags:
+- attack.t1136.001

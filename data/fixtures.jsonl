@@ -1,0 +1,30 @@
+{"case": "01-match", "timestamp": "2025-01-01T00:00:00Z", "host": "LAB-01", "source": "security", "event_id": 4625, "expected": ["9c5ab68e-d443-5523-b8cf-f3a54d6d071e"], "logon_type": 2}
+{"case": "01-nonmatch", "timestamp": "2025-01-01T00:00:00Z", "host": "LAB-01", "source": "security", "event_id": 4625, "expected": [], "logon_type": 3}
+{"case": "02-match", "timestamp": "2025-01-01T00:00:00Z", "host": "LAB-01", "source": "security", "event_id": 4720, "expected": ["09e5c793-b4b1-572e-a503-cdd1d3c7346a"]}
+{"case": "02-nonmatch", "timestamp": "2025-01-01T00:00:00Z", "host": "LAB-01", "source": "security", "event_id": 9999, "expected": []}
+{"case": "03-match", "timestamp": "2025-01-01T00:00:00Z", "host": "LAB-01", "source": "security", "event_id": 4732, "expected": ["619dd109-692c-5ee3-b92c-605d702f77d8"], "group_sid": "S-1-5-32-544"}
+{"case": "03-nonmatch", "timestamp": "2025-01-01T00:00:00Z", "host": "LAB-01", "source": "security", "event_id": 4732, "expected": [], "group_sid": "S-1-5-32-545"}
+{"case": "04-match", "timestamp": "2025-01-01T00:00:00Z", "host": "LAB-01", "source": "security", "event_id": 1102, "expected": ["53c0b983-6203-5c70-b3a8-8396f78e2e74"]}
+{"case": "04-nonmatch", "timestamp": "2025-01-01T00:00:00Z", "host": "LAB-01", "source": "security", "event_id": 9999, "expected": []}
+{"case": "05-match", "timestamp": "2025-01-01T00:00:00Z", "host": "LAB-01", "source": "security", "event_id": 4719, "expected": ["61ed4ad1-b95c-50d5-99ee-bed6ebb15596"]}
+{"case": "05-nonmatch", "timestamp": "2025-01-01T00:00:00Z", "host": "LAB-01", "source": "security", "event_id": 9999, "expected": []}
+{"case": "06-match", "timestamp": "2025-01-01T00:00:00Z", "host": "LAB-01", "source": "security", "event_id": 4698, "expected": ["c8486160-5f66-5e0a-b9a9-e591ceb7aa52"]}
+{"case": "06-nonmatch", "timestamp": "2025-01-01T00:00:00Z", "host": "LAB-01", "source": "security", "event_id": 9999, "expected": []}
+{"case": "07-match", "timestamp": "2025-01-01T00:00:00Z", "host": "LAB-01", "source": "security", "event_id": 4624, "expected": ["d7f387e5-17a9-5209-a862-b0fe84c9933e"], "logon_type": 10}
+{"case": "07-nonmatch", "timestamp": "2025-01-01T00:00:00Z", "host": "LAB-01", "source": "security", "event_id": 4624, "expected": [], "logon_type": 2}
+{"case": "08-match", "timestamp": "2025-01-01T00:00:00Z", "host": "LAB-01", "source": "security", "event_id": 4697, "expected": ["a836cde3-1b8c-5e5e-b4e1-1466d16f3b5d"]}
+{"case": "08-nonmatch", "timestamp": "2025-01-01T00:00:00Z", "host": "LAB-01", "source": "security", "event_id": 9999, "expected": []}
+{"case": "09-match", "timestamp": "2025-01-01T00:00:00Z", "host": "LAB-01", "source": "sysmon", "event_id": 1, "expected": ["f04265d1-178d-5465-b928-19d70df3b42b"], "image": "powershell.exe"}
+{"case": "09-nonmatch", "timestamp": "2025-01-01T00:00:00Z", "host": "LAB-01", "source": "sysmon", "event_id": 1, "expected": [], "image": "notepad.exe"}
+{"case": "10-match", "timestamp": "2025-01-01T00:00:00Z", "host": "LAB-01", "source": "sysmon", "event_id": 3, "expected": ["55426a3c-28e7-5ceb-b6c0-6b727306c157"], "destination_port": 3389}
+{"case": "10-nonmatch", "timestamp": "2025-01-01T00:00:00Z", "host": "LAB-01", "source": "sysmon", "event_id": 3, "expected": [], "destination_port": 443}
+{"case": "11-match", "timestamp": "2025-01-01T00:00:00Z", "host": "LAB-01", "source": "sysmon", "event_id": 4, "expected": ["9c4f3e54-15f3-5fa4-8e35-1059dad22920"], "state": "Stopped"}
+{"case": "11-nonmatch", "timestamp": "2025-01-01T00:00:00Z", "host": "LAB-01", "source": "sysmon", "event_id": 4, "expected": [], "state": "Started"}
+{"case": "12-match", "timestamp": "2025-01-01T00:00:00Z", "host": "LAB-01", "source": "sysmon", "event_id": 13, "expected": ["9f4a7a0a-cd04-51c2-ac28-47ac4d1094e6"], "target_object": "CurrentVersion/Run"}
+{"case": "12-nonmatch", "timestamp": "2025-01-01T00:00:00Z", "host": "LAB-01", "source": "sysmon", "event_id": 13, "expected": [], "target_object": "CurrentVersion/Other"}
+{"case": "13-match", "timestamp": "2025-01-01T00:00:00Z", "host": "LAB-01", "source": "powershell", "event_id": 4104, "expected": ["cdb00b7f-8593-5ae6-9eb5-e69602c0a722"]}
+{"case": "13-nonmatch", "timestamp": "2025-01-01T00:00:00Z", "host": "LAB-01", "source": "powershell", "event_id": 9999, "expected": []}
+{"case": "14-match", "timestamp": "2025-01-01T00:00:00Z", "host": "LAB-01", "source": "powershell", "event_id": 403, "expected": ["320429fd-d061-53e3-9f2c-0e6242b4e21d"]}
+{"case": "14-nonmatch", "timestamp": "2025-01-01T00:00:00Z", "host": "LAB-01", "source": "powershell", "event_id": 9999, "expected": []}
+{"case": "15-match", "timestamp": "2025-01-01T00:00:00Z", "host": "LAB-01", "source": "dns", "event_id": 22, "expected": ["5cfbb8a1-edbe-563b-ab3f-36307f34a4ce"], "query_name": "test.invalid"}
+{"case": "15-nonmatch", "timestamp": "2025-01-01T00:00:00Z", "host": "LAB-01", "source": "dns", "event_id": 22, "expected": [], "query_name": "example.org"}

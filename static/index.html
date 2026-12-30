@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BlindSpot | Detection Health</title><link rel="stylesheet" href="/static/style.css"></head>
+<body>
+<header><div class="brand"><span class="mark">◉</span><div>BlindSpot <small>Detection health monitor</small></div></div><div id="mode" class="pill">Synthetic lab</div></header>
+<main>
+<section class="intro"><div><p class="eyebrow">DETECTION ENGINEERING</p><h1>Know what you can't see.</h1><p>Monitor telemetry dependencies, validate detection rules, and surface gaps before trusting coverage.</p></div><button id="download" disabled>Export report ↓</button></section>
+<section class="controls"><label>Lab scenario<select id="scenario"><option value="degraded">Degraded telemetry</option><option value="healthy">Healthy telemetry</option><option value="offline">Offline endpoint</option></select></label><button id="run">Run lab audit</button><div class="separator"></div><label>Import normalized JSONL<input id="file" type="file" accept=".jsonl,.ndjson,.txt"></label><label>Expected hosts (optional)<input id="hosts" placeholder="LAB-01, LAB-02"></label><button id="import">Audit file</button></section>
+<p id="status" role="status">Loading audit…</p>
+<section class="metrics" id="metrics"></section>
+<section class="double"><article><h2>Telemetry health</h2><p class="muted">Freshness by host and source</p><div class="scroll"><table><thead><tr><th>Host / source</th><th>Status</th><th>Age</th><th>Events</th></tr></thead><tbody id="telemetry"></tbody></table></div></article>
+<article><h2>Validated ATT&CK mapping</h2><p class="muted">Ready rule instances / mapped instances, not total ATT&CK coverage.</p><div id="coverage"></div></article></section>
+<article><div class="section-head"><div><h2>Detection readiness</h2><p class="muted">A ready rule needs fresh telemetry, observed fields and passing fixtures.</p></div><label>Filter<select id="filter"><option value="all">All rules</option><option value="blocked">Blocked only</option><option value="ready">Ready only</option></select></label></div><div class="scroll"><table><thead><tr><th>Rule / host</th><th>Source</th><th>Status</th><th>Evidence / gap</th></tr></thead><tbody id="readiness"></tbody></table></div></article>
+<article><h2>Regression test suite</h2><p class="muted">Metrics from labelled synthetic fixtures only; not production accuracy.</p><div class="scroll"><table><thead><tr><th>Rule</th><th>Result</th><th>TP</th><th>FP</th><th>FN</th><th>TN</th></tr></thead><tbody id="tests"></tbody></table></div><div id="invalid"></div></article>
+<footer>BlindSpot · Local defensive lab · No events leave this application.</footer>
+</main><script src="/static/app.js" defer></script></body></html>

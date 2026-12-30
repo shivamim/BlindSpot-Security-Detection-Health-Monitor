@@ -1,0 +1,18 @@
+title: DNS query to lab test domain
+id: 5cfbb8a1-edbe-563b-ab3f-36307f34a4ce
+status: experimental
+description: Lab signal; requires analyst context and environment-specific tuning.
+author: BlindSpot
+logsource:
+  product: windows
+  service: dns
+detection:
+  selection:
+    event_id: 22
+    query_name: test.invalid
+  condition: selection
+falsepositives:
+- Legitimate administrative activity or expected application behavior
+level: low
+tags:
+- attack.t1071.004

@@ -1,0 +1,18 @@
+title: Remote interactive sign-in
+id: d7f387e5-17a9-5209-a862-b0fe84c9933e
+status: experimental
+description: Lab signal; requires analyst context and environment-specific tuning.
+author: BlindSpot
+logsource:
+  product: windows
+  service: security
+detection:
+  selection:
+    event_id: 4624
+    logon_type: 10
+  condition: selection
+falsepositives:
+- Legitimate administrative activity or expected application behavior
+level: medium
+tags:
+- attack.t1021.001

@@ -1,0 +1,17 @@
+title: Service installed
+id: a836cde3-1b8c-5e5e-b4e1-1466d16f3b5d
+status: experimental
+description: Lab signal; requires analyst context and environment-specific tuning.
+author: BlindSpot
+logsource:
+  product: windows
+  service: security
+detection:
+  selection:
+    event_id: 4697
+  condition: selection
+falsepositives:
+- Legitimate administrative activity or expected application behavior
+level: medium
+tags:
+- attack.t1543.003

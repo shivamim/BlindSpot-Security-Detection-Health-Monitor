@@ -1,0 +1,18 @@
+title: Sysmon service stopped
+id: 9c4f3e54-15f3-5fa4-8e35-1059dad22920
+status: experimental
+description: Lab signal; requires analyst context and environment-specific tuning.
+author: BlindSpot
+logsource:
+  product: windows
+  service: sysmon
+detection:
+  selection:
+    event_id: 4
+    state: Stopped
+  condition: selection
+falsepositives:
+- Legitimate administrative activity or expected application behavior
+level: high
+tags:
+- attack.t1562.001

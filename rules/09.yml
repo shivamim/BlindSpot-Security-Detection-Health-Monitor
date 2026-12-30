@@ -1,0 +1,18 @@
+title: PowerShell process observed
+id: f04265d1-178d-5465-b928-19d70df3b42b
+status: experimental
+description: Lab signal; requires analyst context and environment-specific tuning.
+author: BlindSpot
+logsource:
+  product: windows
+  service: sysmon
+detection:
+  selection:
+    event_id: 1
+    image|endswith: powershell.exe
+  condition: selection
+falsepositives:
+- Legitimate administrative activity or expected application behavior
+level: low
+tags:
+- attack.t1059.001

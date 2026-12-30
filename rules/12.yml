@@ -1,0 +1,18 @@
+title: Run key registry modification
+id: 9f4a7a0a-cd04-51c2-ac28-47ac4d1094e6
+status: experimental
+description: Lab signal; requires analyst context and environment-specific tuning.
+author: BlindSpot
+logsource:
+  product: windows
+  service: sysmon
+detection:
+  selection:
+    event_id: 13
+    target_object|endswith: CurrentVersion/Run
+  condition: selection
+falsepositives:
+- Legitimate administrative activity or expected application behavior
+level: medium
+tags:
+- attack.t1547.001

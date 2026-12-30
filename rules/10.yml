@@ -1,0 +1,18 @@
+title: Remote desktop network connection
+id: 55426a3c-28e7-5ceb-b6c0-6b727306c157
+status: experimental
+description: Lab signal; requires analyst context and environment-specific tuning.
+author: BlindSpot
+logsource:
+  product: windows
+  service: sysmon
+detection:
+  selection:
+    event_id: 3
+    destination_port: 3389
+  condition: selection
+falsepositives:
+- Legitimate administrative activity or expected application behavior
+level: medium
+tags:
+- attack.t1021.001

@@ -1,0 +1,17 @@
+title: Scheduled task created
+id: c8486160-5f66-5e0a-b9a9-e591ceb7aa52
+status: experimental
+description: Lab signal; requires analyst context and environment-specific tuning.
+author: BlindSpot
+logsource:
+  product: windows
+  service: security
+detection:
+  selection:
+    event_id: 4698
+  condition: selection
+falsepositives:
+- Legitimate administrative activity or expected application behavior
+level: medium
+tags:
+- attack.t1053.005
