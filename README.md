@@ -1,164 +1,311 @@
-# BlindSpot | Security Detection Health Monitor
+<div align="center">
 
-A deployment-ready, stateless defensive detection-engineering lab that answers a different question from a SIEM: **can our detections actually see the events they depend on?**
+<img src="assets/blindspot-signal.gif" width="100%" alt="Animated illustration of BlindSpot's synthetic lab: detection readiness moves from healthy 100% to degraded 86.7% and offline 0% as telemetry becomes unavailable.">
 
-BlindSpot combines telemetry freshness, rule dependencies, labelled regression tests and ATT&CK mapping in one explainable readiness report. It does not claim to identify compromised hosts.
+# BlindSpot
+
+**Security detection health, validated by evidence.**
+
+A defensive detection-engineering workbench that discovers missing telemetry, blocked detection rules, and regression failures before an unnoticed monitoring gap becomes a false sense of security.
+
+[![Detection validation](https://github.com/shivamim/BlindSpot-Security-Detection-Health-Monitor/actions/workflows/ci.yml/badge.svg)](https://github.com/shivamim/BlindSpot-Security-Detection-Health-Monitor/actions/workflows/ci.yml)
+![Version](https://img.shields.io/badge/version-2.0-53e2b0?style=flat-square)
+![Python](https://img.shields.io/badge/Python-3.12-3776AB?style=flat-square&logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-API-009688?style=flat-square&logo=fastapi&logoColor=white)
+![MITRE ATT%26CK](https://img.shields.io/badge/MITRE-ATT%26CK-fa8494?style=flat-square)
+![Vercel](https://img.shields.io/badge/Vercel-deployable-101722?style=flat-square&logo=vercel&logoColor=white)
+
+[Explore the engine](#the-engine) · [Run it locally](#quick-start) · [Deploy](#deploy-to-vercel) · [Technical reference](docs/technical-reference.md)
+
+</div>
+
+---
+
+## The problem: silence is not security
+
+Imagine a SOC with a functioning SIEM and 100 detection rules. The dashboard looks quiet. But DNS telemetry stopped arriving, some rules no longer receive their required fields, and an endpoint hasn't communicated for hours.
+
+**No alerts does not mean no threats.** Some detections may simply be unable to see what they are designed to detect.
+
+BlindSpot asks a different question from a traditional SIEM:
+
+> **Do we have the evidence needed for our detection rules to work?**
+
+It evaluates the dependencies behind each host-rule instance, surfaces gaps with actionable context, and verifies rules against labelled test cases.
+
+<table>
+<tr>
+<td width="25%" align="center"><h3>15</h3>Experimental rules</td>
+<td width="25%" align="center"><h3>30</h3>Labelled fixtures</td>
+<td width="25%" align="center"><h3>30</h3>Automated tests</td>
+<td width="25%" align="center"><h3>3</h3>Replay scenarios</td>
+</tr>
+</table>
+
+## The experience
+
+| Workspace | What you can investigate |
+|:---|:---|
+| **Detection health overview** | Ready and blocked rule instances, monitored hosts and fixture outcomes |
+| **Telemetry health** | Source freshness, last observed event, configured time windows and event counts |
+| **Priority blind spots** | Severity-ranked gaps with reasons and recommended investigation steps |
+| **Detection inventory** | Searchable rule catalog, required fields, complete events and signal matches |
+| **ATT&CK mapping** | Readiness among the rules mapped to each technique |
+| **Regression validation** | True/false positives, true/false negatives, precision, recall and baseline gate |
+| **Audit and export** | Inspect authorized JSONL telemetry; export JSON and spreadsheet-safe gap CSVs |
+
+The animated banner is an original illustration of the three synthetic replay states, **not a claim of live monitoring or an actual dashboard screenshot**.
+
+## The engine
+
+```mermaid
+flowchart TD
+    A["Windows Security / Sysmon / PowerShell / DNS"] --> B["Normalized JSONL events"]
+    B --> C["Host-source freshness"]
+    B --> D["Required event types and fields"]
+    E["Versioned YAML rule catalog"] --> D
+    E --> F["Detection fixture replay"]
+    G["Labelled positive and negative cases"] --> F
+    F --> H["Regression baseline gate"]
+    C --> I["Readiness and dependency engine"]
+    D --> I
+    F --> I
+    I --> J["Priority gaps and ATT&CK mapping"]
+    J --> K["FastAPI dashboard • JSON • CSV"]
+    classDef input fill:#142738,stroke:#527c98,color:#ecf8ff
+    classDef compute fill:#17352e,stroke:#53c9a2,color:#eafff7
+    classDef result fill:#372b20,stroke:#d7a05f,color:#fff4df
+    class A,B,E,G input
+    class C,D,F,H,I compute
+    class J,K result
+```
+
+### Detection readiness is explainable
+
+A host-rule instance is considered ready only when:
+
+- Its required source is fresh within its configured observation window.
+- A recent event of the required type has **all required fields together**.
+- Positive and negative synthetic fixture tests pass.
+
+```text
+Readiness = ready host-rule instances / configured host-rule instances × 100
+```
+
+Invalid rule files also count against the denominator. Readiness is a proxy for observability, **not a measured probability of detecting an attack**. Quiet endpoints may legitimately produce no recent matching event types.
+
+### Example: a missing dependency
+
+```text
+HOST         SOURCE      STATE       DEPENDENCY
+LAB-01       security    FRESH       Observed
+LAB-01       sysmon      FRESH       Registry field missing
+LAB-01       powershell  FRESH       Observed
+LAB-01       dns         MISSING     DNS rule blocked
+
+RESULT       13 / 15 ready  |  86.7%
+NEXT STEP    Verify DNS event delivery and registry log schema.
+```
+
+## Replay the lab
+
+The dashboard includes three repeatable synthetic states. No endpoint agent, cloud account, or live attack simulation is required.
+
+| Scenario | Readiness | Expected outcome |
+|:---|:---:|:---|
+| Healthy | **100%** · 15/15 | All required sources, event types and fields are observed |
+| Degraded | **86.7%** · 13/15 | DNS is missing and a Sysmon registry dependency is absent |
+| Offline | **0%** · 0/15 | Expected host is not producing observable telemetry |
+
+All three results were verified locally. These are synthetic demo results, not enterprise detection rates.
+
+## Detection-as-code
+
+The detection catalog uses a restricted and explicit Sigma-style format. Rules are versioned alongside labelled fixtures and an expected regression baseline.
+
+```yaml
+title: Failed interactive sign-in
+logsource:
+  product: windows
+  service: security
+detection:
+  selection:
+    event_id: 4625
+    logon_type: 2
+  condition: selection
+level: medium
+tags:
+  - attack.t1110
+```
+
+*Illustrative excerpt from the actual lab rule catalog. A failed login is a signal, not proof of malicious activity.*
+
+```mermaid
+flowchart LR
+    A["Rule change"] --> B["Syntax validation"]
+    B --> C["Replay labelled fixtures"]
+    C --> D["Calculate TP / FP / FN / TN"]
+    D --> E{"Baseline gate"}
+    E -->|Pass| F["Validation succeeds"]
+    E -->|Fail| G["Review regression"]
+    classDef green fill:#17352e,stroke:#53c9a2,color:#eafff7
+    classDef red fill:#3c2530,stroke:#eb8794,color:#fff4f5
+    class F green
+    class G red
+```
+
+The CI workflow tests rule validation, dependency evidence, synthetic accuracy and regression behavior. It also exercises hosted upload authentication, input limits, error redaction and security response headers.
 
 ## Quick start
 
-Requirements: Python 3.11+ and pip. No cloud, AI provider, or SIEM account required.
+**Requirements:** Python 3.12 and pip.
 
 ```bash
 git clone https://github.com/shivamim/BlindSpot-Security-Detection-Health-Monitor.git
 cd BlindSpot-Security-Detection-Health-Monitor
 python -m venv .venv
-# Linux/macOS
-source .venv/bin/activate
-# Windows PowerShell: .venv\Scripts\Activate.ps1
-pip install -r requirements-dev.txt
+```
+
+Activate the environment:
+
+| Platform | Command |
+|:---|:---|
+| Windows PowerShell | `.venv\Scripts\Activate.ps1` |
+| Linux / macOS | `source .venv/bin/activate` |
+
+```bash
+python -m pip install -r requirements-dev.txt
 python -m uvicorn app:app --host 127.0.0.1 --port 8000
 ```
 
-Visit http://127.0.0.1:8000. Operational status: http://127.0.0.1:8000/api/health.
+Open **[localhost:8000](http://localhost:8000)** and run an audit.
 
-### Try three scenarios
-
-| Demo | Expected readiness | Explanation |
-|---|---:|---|
-| Healthy | 15/15 (100%) | Fresh required event types and observed fields |
-| Degraded | 13/15 (86.7%) | DNS source missing and registry target field missing |
-| Offline | 0/15 (0%) | Expected endpoint has no recent telemetry |
-
-All demo events are synthetic, generated at runtime relative to current UTC time. They are not evidence of actual threats or enterprise effectiveness.
-
-## Deploy on Vercel (V2)
-
-1. Open Vercel and import this GitHub repository.
-2. Select the FastAPI framework preset (auto-detection should recognize the root app.py). Root Directory is the repository root; keep the default install/build/output settings.
-3. No environment variables are required for the public portfolio demo. On Vercel, imported logs are **disabled by default**.
-4. Deploy and open the URL. Check /api/health, then run each demo and verify the three expected readiness scores.
-5. If you need private uploads, generate a 32+ character cryptographically random token locally (python -c "import secrets; print(secrets.token_urlsafe(48))"). Set BLINDSPOT_AUDIT_TOKEN in Vercel environment variables, redeploy, and enter that token in the private import form. Do not put it in source, URLs, screenshots, frontend env variables or logs.
-6. For non-Vercel hosting, set BLINDSPOT_ENV=production and use HTTPS. Review Vercel firewall/rate-limit controls before enabling public traffic or imports; a shared bearer token is not organization-level identity, RBAC or tenant isolation.
-
-The app uses native Vercel FastAPI auto-detection with Python 3.12 and vercel.json function packaging. Request size is capped at 3 MB, below Vercel's standard 4.5 MB. An import may contain at most 10,000 normalized events, from 25 hosts, and must use JSON. No database, background worker, paid AI or cloud storage is required. Audit summaries are request-scoped and not retained by the app. Infrastructure logging/retention is controlled separately by your hosting provider. Use sanitized logs on hosted deployments and run sensitive enterprise telemetry locally.
-
-### API
-
-| Method / route | Purpose |
-|---|---|
-| GET /api/health | Service and rule catalog status |
-| GET /api/config | Import policy and limits (never returns token) |
-| GET /api/demo/{profile} | Healthy, degraded or offline synthetic lab |
-| GET /api/rules | Read-only experimental rule catalog |
-| GET /api/regression | Compare fixture results with checked-in baseline |
-| POST /api/audit | Bounded JSON containing jsonl and optional hosts; authenticated when hosted |
-
-Security controls include no-store, CSP, anti-framing, MIME-sniff protection, HSTS for hosted responses, cross-site upload rejection, constant-time token checks, input bounds, and redacted errors. No uploaded raw events are returned. Reports contain host labels and field names. No external traffic is required by the dashboard.
-
-**V2 improvements:** priority gap queue with actionable follow-ups, source freshness thresholds and timestamps, complete-event dependency validation, detection details, search/status filters, ATT&CK links, JSON/CSV exports, previous-audit comparison, baseline checks, and deployment safeguards.
-
-This is a production-oriented **public portfolio demo / single-operator audit tool**, not a production-certified SOC platform. Persistent monitoring, tenant isolation, granular authentication, distributed rate limiting, real telemetry validation and independent security review are not implemented. Live Vercel deployment must be verified in your account.
-
-## Architecture
-
-```mermaid
-flowchart TD
-  A[Authorized Windows export / Synthetic records] --> B[JSONL normalization]
-  B --> C[Host-source freshness]
-  B --> D[Required event and fields]
-  E[15 Sigma-shaped YAML rules] --> D
-  E --> F[Fixture replay]
-  G[30 labelled test records] --> F
-  F --> H[Regression gate]
-  C --> I[Detection readiness]
-  D --> I
-  F --> I
-  I --> J[FastAPI dashboard / JSON report]
-```
-
-The readiness score is the number of ready host-rule instances divided by configured host-rule instances, including invalid rule files. A rule is ready only when its source is fresh, at least one relevant event contains all required fields together, and its fixture tests pass. Missing/stale sources, missing fields and untested rules are surfaced explicitly. It is an observability proxy, not a probability of security.
-
-ATT&CK mapping reports readiness among the included rule instances associated with each technique; it is **not** percentage coverage of the full MITRE ATT&CK knowledge base.
-
-## CLI & testing
+<details>
+<summary><strong>Run without the dashboard</strong></summary>
 
 ```bash
 python -m cli audit --profile degraded --output report.json
-python -m cli audit --profile offline
 python -m cli gate --baseline data/baseline.json
 python -m unittest discover -s tests -v
 ```
 
-CI checks fixture precision/recall outcomes, orphaned labels, invalid rules and regression against the checked-in baseline. Failed gates exit nonzero. Update the baseline only after reviewing changes and labels:
-```bash
-python -m cli gate --write-baseline data/baseline.json
-```
+The regression command exits nonzero when rules are invalid, fixtures fail or the checked-in baseline regresses.
 
-## Import authorized Windows logs
+</details>
 
-On a Windows lab endpoint with appropriate permissions, install/configure Sysmon and enable the logging sources relevant to your experiment. Export with PowerShell:
-
-```powershell
-.\scripts\export-windows.ps1 -Minutes 30 -Output local-events.jsonl
-```
-
-The exporter reads Security, Sysmon Operational, PowerShell Operational and classic Windows PowerShell logs; Sysmon DNS events are routed to the DNS source. Logs remain local. Import the JSONL file in the dashboard or run:
-```bash
-python -m cli audit --events local-events.jsonl --host YOUR-HOSTNAME --output report.json
-```
-
-Use the exact hostname recorded in the exported events. The exporter has not been executed on Windows in this development environment. Channel availability and field names vary by provider, OS and logging configuration. The script warns when access or a channel is unavailable. No service is installed, no attack is executed and no remediation is automated.
-
-### Normalized event contract
-
-One JSON object per line, e.g. (illustrative timestamp; use current timestamps for freshness checks):
-
-```json
-{"timestamp":"2025-01-01T00:00:00Z","host":"LAB-01","source":"security","event_id":4625,"logon_type":2}
-```
-
-Required: timestamp (timezone-aware ISO 8601), host, source (security/sysmon/powershell/dns), numeric event_id. Other rule fields are normalized separately. Sources use fixed freshness thresholds of 15 or 30 minutes in this prototype. An absent event type may be entirely normal on a quiet system; the resulting gap means insufficient observed evidence, not a confirmed sensor failure. For production use, replace freshness inference with collector heartbeat and schema checks.
-
-## Detection rules
-
-15 original lab rules cover authentication, account changes, administrative activity, process/network observations, registry operations, and telemetry signals. Rules are intentionally simple, experimental and interpretable. Most are low-context indicators, not reliable standalone threat detections.
-
-This repository uses a **restricted Sigma-shaped subset**: Windows product, four normalized services, a single selection mapping, AND across fields, OR within lists, exact/contains/startswith/endswith matching. Unsupported expressions, wildcards and modifiers are rejected. These rules use normalized field names and need mappings before conversion to other SIEMs. This is not a general-purpose Sigma interpreter. For full Sigma support, integrate pySigma and target-specific field mappings.
-
-Fixtures are fixed, labelled inputs; do not generate labels from the matcher itself. Case-level failures, true/false positives and true/false negatives are recorded by rule. Actual production false-positive rates require diverse representative labelled telemetry.
-
-## Docker
+<details>
+<summary><strong>Run in Docker</strong></summary>
 
 ```bash
 docker build -t blindspot .
 docker run --rm -p 127.0.0.1:8000:8000 blindspot
 ```
 
-Local use only. The local version is intended for one operator. Hosted private imports require a configured bearer token; public hosted deployments default to synthetic demos only. This is not multi-tenant enterprise software. Docker build was not run in development.
+Docker packaging is included; the image build has not been verified in the development environment.
 
-## Repository layout
+</details>
 
-- `engine.py` — validation, rule matching, fixture metrics and dependency analysis
-- `cli.py` — audits and reproducible regression gate
-- `app.py`, `static/` — local FastAPI dashboard and API
-- `rules/` — 15 experimental detection rules
-- `data/` — labelled fixtures and baseline
-- `scripts/` — authorized Windows log exporter
-- `tests/` — engine and API tests
-- `.github/workflows/` — CI validation
+<details>
+<summary><strong>Import authorized Windows telemetry</strong></summary>
 
-## Interview demo
+On an authorized Windows lab endpoint, configure logging and run the exporter with appropriate permissions:
 
-1. Run the healthy scenario and explain why rules are ready.
-2. Switch to degraded: trace the failed DNS and registry dependencies.
-3. Run the offline scenario to show missing source coverage.
-4. Run the test gate, then explain how a rule change can introduce regressions.
-5. Import authorized lab logs and discuss why observed telemetry is not proof of complete coverage.
+```powershell
+.\scripts\export-windows.ps1 -Minutes 30 -Output local-events.jsonl
+```
 
-## References
+Then import the normalized JSONL through the local dashboard or CLI:
 
-- [Sigma rule format](https://sigmahq.io/docs/basics/rules.html)
-- [Microsoft Sysmon](https://learn.microsoft.com/sysinternals/downloads/sysmon)
-- [MITRE ATT&CK](https://attack.mitre.org/)
+```bash
+python -m cli audit --events local-events.jsonl --host LAB-01 --output report.json
+```
 
-Built as an entry-level detection engineering portfolio project; defensive, local-lab use only.
+Use the actual normalized hostname and sanitize sensitive data. Windows exporter execution still requires validation on a Windows lab machine.
+
+</details>
+
+## Deploy to Vercel
+
+<div align="center">
+
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fshivamim%2FBlindSpot-Security-Detection-Health-Monitor)
+
+</div>
+
+| Setting | Value |
+|:---|:---|
+| Framework | FastAPI (native Python) |
+| Root directory | Repository root |
+| Python version | 3.12 |
+| Build settings | Default |
+| Database / paid APIs | Not required |
+| Public synthetic demo environment variables | None |
+
+The public hosted app is **demo-only by default**. If private authorized uploads are necessary, configure a securely generated server-side `BLINDSPOT_AUDIT_TOKEN` (32+ characters) and redeploy. Never publish the token or put it in client-side configuration.
+
+After deploying, check `/api/health` and verify the three expected replay results. Enable suitable platform-level request limits and protections before enabling uploads.
+
+> A live Vercel build has not yet been verified. The repository includes deployment configuration and locally tested hosted-mode safeguards.
+
+## API surface
+
+| Method | Endpoint | Purpose |
+|:---|:---|:---|
+| GET | `/api/health` | Service status and rule count |
+| GET | `/api/config` | Import policy and safe limits |
+| GET | `/api/demo/{profile}` | Synthetic scenario replay |
+| GET | `/api/rules` | Read-only detection catalog |
+| GET | `/api/regression` | Baseline validation |
+| POST | `/api/audit` | Authorized normalized telemetry audit |
+
+Imports are bounded to 3 MB, 10,000 events and 25 hosts. Hosted private imports require a bearer token; uploaded event bodies are not stored or returned by the app.
+
+## Engineering stack
+
+<table>
+<tr><td><strong>Telemetry</strong></td><td>Windows Event Logs · Sysmon · PowerShell · normalized DNS events</td></tr>
+<tr><td><strong>Core</strong></td><td>Python · restricted Sigma-style YAML · dependency evaluation</td></tr>
+<tr><td><strong>Framework</strong></td><td>MITRE ATT&amp;CK technique mappings</td></tr>
+<tr><td><strong>API + UI</strong></td><td>FastAPI · native HTML/CSS/JS · responsive investigation dashboard</td></tr>
+<tr><td><strong>Quality</strong></td><td>Unittest · labelled fixtures · regression baseline · GitHub Actions</td></tr>
+<tr><td><strong>Deployment</strong></td><td>Vercel · Docker · stateless request-scoped processing</td></tr>
+</table>
+
+```text
+BlindSpot/
+├── app.py                      # Web API + hosted safeguards
+├── engine.py                   # Telemetry, matching, readiness
+├── cli.py                      # Audits and regression gate
+├── rules/                      # Experimental YAML detections
+├── data/                       # Fixtures and regression baseline
+├── static/                     # Investigation dashboard
+├── scripts/                    # Authorized log exporter
+├── tests/                      # Unit and API tests
+├── docs/                       # Technical reference
+├── assets/                     # Original README animation
+├── .github/workflows/ci.yml     # Automated validation
+├── vercel.json
+└── Dockerfile
+```
+
+## Security and scope
+
+BlindSpot is a **production-oriented portfolio demo and single-operator audit tool**, not a certified enterprise SOC platform.
+
+- Public hosted demos use synthetic data. Private imports are disabled unless explicitly configured.
+- No raw uploaded logs are persisted by the application. Reports can contain host labels and field names.
+- The parser intentionally supports a restricted Sigma-style rule subset.
+- Freshness and schema evidence are not guarantees of complete telemetry or threat coverage.
+- Enterprise identity, persistent monitoring, multi-tenant isolation, and independent security review are outside V2 scope.
+
+See [security policy](SECURITY.md) and the [complete technical reference](docs/technical-reference.md) for all safeguards, caveats, definitions and references.
+
+---
+
+<div align="center">
+
+**BlindSpot** · Built by [Shivam Shukla](https://github.com/shivamim)
+
+*Detect the gaps in your detections.*
+
+</div>
